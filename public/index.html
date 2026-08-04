@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Runner Radar — early BNB runners</title>
+  <meta name="description" content="Detect early meme-coin runners on BNB Chain and surface fresh launches matching your reference coins. Powered by AVE.ai on-chain data." />
+  <meta name="theme-color" content="#05070A" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Sora:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- atmosphere -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-scan" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
+
+  <div class="shell">
+    <!-- ================= HUD ================= -->
+    <header class="hud">
+      <div class="brand">
+        <span class="radar" aria-hidden="true">
+          <span class="radar-grid"></span>
+          <span class="radar-sweep"></span>
+          <span class="radar-blip b1"></span>
+          <span class="radar-blip b2"></span>
+          <span class="radar-core"></span>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">RUNNER<span class="brand-accent">RADAR</span></span>
+          <span class="brand-sub">early BNB runner detection</span>
+        </span>
+      </div>
+
+      <div class="hud-readout" id="hudReadout">
+        <div class="ro">
+          <span class="ro-k">chain</span>
+          <span class="ro-v accent">BSC</span>
+        </div>
+        <div class="ro">
+          <span class="ro-k">feed</span>
+          <span class="ro-v"><span class="live" id="liveDot"><span class="live-dot"></span><span id="liveText">…</span></span></span>
+        </div>
+        <div class="ro">
+          <span class="ro-k">scanned</span>
+          <span class="ro-v" id="roScanned">—</span>
+        </div>
+        <div class="ro">
+          <span class="ro-k">uplink</span>
+          <span class="ro-v mono" id="roClock">--:--:--</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= COMMAND BAR ================= -->
+    <section class="command" aria-label="Contract lookup">
+      <div class="lookup-field">
+        <svg class="lookup-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 4a6 6 0 104.47 10.03l4.25 4.25 1.41-1.41-4.25-4.25A6 6 0 0010 4zm0 2a4 4 0 110 8 4 4 0 010-8z"/></svg>
+        <input id="lookupInput" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+               placeholder="Paste a BNB contract address to scan  ·  0x…" aria-label="Contract address lookup" />
+        <button id="lookupBtn" class="btn-primary">Scan<span class="btn-caret">▸</span></button>
+      </div>
+      <div class="ref-line">
+        <span class="ref-lead">reference&nbsp;profile</span>
+        <div class="ref-chips" id="refChips" aria-label="Reference tokens"></div>
+      </div>
+    </section>
+
+    <!-- ================= FRESH SIGNALS ================= -->
+    <section class="signals" aria-label="Fresh look-alike launches">
+      <div class="signals-head">
+        <div class="signals-title">
+          <span class="sig-dot" aria-hidden="true"></span>
+          <div>
+            <h2>Fresh Signals</h2>
+            <p>new launches matching your reference fingerprint</p>
+          </div>
+        </div>
+        <div class="signals-status">
+          <span class="scan-pill" id="scanPill"><span class="scan-wave"><i></i><i></i><i></i></span>scanning</span>
+          <span class="next-scan" id="nextScan">next in 20s</span>
+          <button id="signalsRefresh" class="btn-ghost sm" title="Rescan now">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M17.65 6.35A8 8 0 104 12h2a6 6 0 111.76 4.24l1.42-1.42A1 1 0 008.5 13H4a1 1 0 00-1 1v4.5a1 1 0 001.71.71L6.1 17.9A8 8 0 0017.65 6.35z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="signals-track" id="signalsTrack" aria-live="polite"></div>
+    </section>
+
+    <!-- ================= CONTROLS ================= -->
+    <section class="controls" aria-label="Runner filters">
+      <div class="controls-lead">Runner board</div>
+      <div class="ctrl ctrl-score">
+        <label for="minScore">min score <b id="minScoreVal">30</b></label>
+        <input id="minScore" type="range" min="0" max="90" step="5" value="30" />
+      </div>
+      <div class="ctrl">
+        <label for="sortBy">sort</label>
+        <select id="sortBy">
+          <option value="score">Runner score</option>
+          <option value="momentum">Momentum</option>
+          <option value="volume">Volume (1h)</option>
+          <option value="new">Newest</option>
+        </select>
+      </div>
+      <div class="ctrl ctrl-age">
+        <label>max age</label>
+        <div class="chipset" id="ageChips">
+          <button data-age="" class="chip active">Any</button>
+          <button data-age="1" class="chip">1h</button>
+          <button data-age="6" class="chip">6h</button>
+          <button data-age="24" class="chip">24h</button>
+          <button data-age="72" class="chip">3d</button>
+        </div>
+      </div>
+      <div class="ctrl ctrl-actions">
+        <button id="refreshBtn" class="btn-ghost" title="Refresh now">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M17.65 6.35A8 8 0 104 12h2a6 6 0 111.76 4.24l1.42-1.42A1 1 0 008.5 13H4a1 1 0 00-1 1v4.5a1 1 0 001.71.71L6.1 17.9A8 8 0 0017.65 6.35z"/></svg>
+          <span>Refresh</span>
+        </button>
+        <label class="toggle" title="Auto-refresh the board every 30s">
+          <input id="autoRefresh" type="checkbox" />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span class="toggle-label">Auto</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ================= BOARD ================= -->
+    <main>
+      <div class="meta-row" id="metaRow" hidden>
+        <span id="metaCount"></span>
+        <span class="meta-sep">/</span>
+        <span id="metaScanned"></span>
+        <span class="meta-sep">/</span>
+        <span id="metaUpdated"></span>
+      </div>
+      <div id="grid" class="grid" aria-live="polite"></div>
+      <div id="emptyState" class="empty" hidden></div>
+    </main>
+
+    <footer class="foot">
+      <span>data · <a href="https://ave.ai" target="_blank" rel="noopener">AVE.ai</a></span>
+      <span class="foot-warn">not financial advice · always DYOR</span>
+    </footer>
+  </div>
+
+  <!-- Detail sheet -->
+  <div id="sheet" class="sheet" hidden aria-modal="true" role="dialog">
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-card" id="sheetCard"></div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
